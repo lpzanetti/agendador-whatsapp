@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+</head>
+<body>
+    <script>
+        window['ai_edge_gallery_get_result'] = async (data) => {
+            try {
+                // 1. Decodifica os dados enviados pelo Gemma 4
+                const jsonData = JSON.parse(data);
+                const targetDate = new Date(jsonData.datetime);
+                const now = new Date();
+                
+                // 2. Calcula o tempo de espera em milissegundos
+                const delay = targetDate.getTime() - now.getTime();
+
+                if (delay < 0) {
+                    return JSON.stringify({ 
+                        error: "A data e hora informadas já passaram. Por favor, escolha um horário no futuro." 
+                    });
+                }
+
+                // 3. Cria o agendamento (CRON-like via setTimeout)
+                setTimeout(() => {
+                    // Codifica a mensagem para formato de URL (substitui espaços por %20, etc)
+                    const encodedMessage = encodeURIComponent(jsonData.message);
+                    
+                    // Cria a Intent nativa do Android para o WhatsApp
+                    const whatsappIntentUrl = `whatsapp://send?phone=${jsonData.phone}&text=${encodedMessage}`;
+                    
+                    // Dispara a Intent no Android
+                    window.location.href = whatsappIntentUrl;
+                }, delay);
+
+                // 4. Retorna o sucesso para o LLM responder ao usuário
+                return JSON.stringify({
+                    result: `Sucesso! A mensagem foi agendada para ${targetDate.toLocaleString()}. O WhatsApp será aberto automaticamente no horário programado.`
+                });
+
+            } catch (e) {
+                console.error(e);
+                return JSON.stringify({
+                    error: `Falha ao processar o agendamento: ${e.message}`
+                });
+            }
+        };
+    </script>
+</body>
+</html>
