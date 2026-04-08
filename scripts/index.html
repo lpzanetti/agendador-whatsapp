@@ -7,41 +7,49 @@
     <script>
         window['ai_edge_gallery_get_result'] = async (data) => {
             try {
-                // 1. Decodifica os dados enviados pelo Gemma 4
-                const jsonData = JSON.parse(data);
-                const targetDate = new Date(jsonData.datetime);
-                const now = new Date();
+                // 1. Garante a leitura correta dos dados (evita erro de JSON.parse duplo)
+                const jsonData = typeof data === 'string' ? JSON.parse(data) : data;
                 
-                // 2. Calcula o tempo de espera em milissegundos
-                const delay = targetDate.getTime() - now.getTime();
+                // 2. Lógica flexível de tempo
+                let delay = 0;
+                const now = new Date();
+                let targetDate = new Date();
 
-                if (delay < 0) {
+                if (jsonData.delay_in_minutes) {
+                    delay = jsonData.delay_in_minutes * 60 * 1000; // Converte minutos para milissegundos
+                    targetDate = new Date(now.getTime() + delay);
+                } else if (jsonData.datetime) {
+                    targetDate = new Date(jsonData.datetime);
+                    delay = targetDate.getTime() - now.getTime();
+                } else {
                     return JSON.stringify({ 
-                        error: "A data e hora informadas já passaram. Por favor, escolha um horário no futuro." 
+                        error: `Faltou o tempo! Dados recebidos do modelo: ${JSON.stringify(jsonData)}` 
                     });
                 }
 
-                // 3. Cria o agendamento (CRON-like via setTimeout)
+                // Validação de data inválida
+                if (isNaN(delay) || delay < 0) {
+                    return JSON.stringify({ 
+                        error: `Data/hora inválida ou no passado. Dados recebidos: ${JSON.stringify(jsonData)}` 
+                    });
+                }
+
+                // 3. Cria o agendamento
                 setTimeout(() => {
-                    // Codifica a mensagem para formato de URL (substitui espaços por %20, etc)
-                    const encodedMessage = encodeURIComponent(jsonData.message);
-                    
-                    // Cria a Intent nativa do Android para o WhatsApp
+                    const encodedMessage = encodeURIComponent(jsonData.message || "");
                     const whatsappIntentUrl = `whatsapp://send?phone=${jsonData.phone}&text=${encodedMessage}`;
-                    
-                    // Dispara a Intent no Android
                     window.location.href = whatsappIntentUrl;
                 }, delay);
 
-                // 4. Retorna o sucesso para o LLM responder ao usuário
+                // 4. Retorno de sucesso claro
                 return JSON.stringify({
-                    result: `Sucesso! A mensagem foi agendada para ${targetDate.toLocaleString()}. O WhatsApp será aberto automaticamente no horário programado.`
+                    result: `Sucesso! Mensagem agendada para daqui a ${Math.round(delay/60000)} minutos.`
                 });
 
             } catch (e) {
-                console.error(e);
+                // DEBUG: Se o código quebrar, o LLM vai ler essa mensagem e te repassar
                 return JSON.stringify({
-                    error: `Falha ao processar o agendamento: ${e.message}`
+                    error: `Erro interno no script JS: ${e.message}. Payload recebido: ${JSON.stringify(data)}`
                 });
             }
         };

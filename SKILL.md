@@ -11,6 +11,7 @@ Quando o usuário pedir para agendar ou enviar uma mensagem no WhatsApp no futur
 
 - script name: index.html
 - data: Uma string JSON contendo os seguintes campos:
-  - phone: String. O número de telefone do contato (apenas números, inclua o código do país, ex: 5511999999999). Se o usuário fornecer um nome, peça o número.
-  - datetime: String. A data e hora do agendamento no formato ISO 8601 (ex: 2026-04-08T15:30:00).
-  - message: String. O conteúdo exato da mensagem que será enviada.
+  - phone: String. O número de telefone do contato (apenas números, inclua o código do país).
+  - message: String. O conteúdo exato da mensagem.
+  - delay_in_minutes: Number. (Opcional) A quantidade de minutos de espera. Use este campo se o usuário pedir algo relativo como "daqui a 2 minutos" ou "em 1 hora" (converta para 60).
+  - datetime: String. (Opcional) Data e hora no formato ISO 8601. Use apenas se o usuário fornecer uma data exata.
